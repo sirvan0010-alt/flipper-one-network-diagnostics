@@ -64,7 +64,7 @@ Hak5 uvádí Linux + Bash/DuckyScript payloady, network recon, on-device live re
 
 ### Nejlepší nová funkce bez hardware
 
-**Dual-Port Connectivity / Segmentation Test** – nejvýznamnější skutečně nová workflow schopnost. Flipper One má dvě RJ45, takže může být sám testovací endpoint mezi dvěma porty. To ale ověřuje pouze dostupnost z Flipperu a přes jeho testovací cestu; není to automaticky ekvivalent dvou vzdálených testerů ani plnohodnotný ACL audit. Výsledky musí rozlišovat:
+**Dual-Port Connectivity / Segmentation Test** – nejzajímavější workflow rozšíření, ale ne automaticky plnohodnotný SharkLink. Flipper One má dvě RJ45, takže může ověřit linky, bridge path, VLAN tagging a provoz mezi porty, pokud současný hardware/driver dovolí oba porty aktivně použít. Samotné dvě rozhraní však nenahrazují dva nezávislé testery: end-to-end ACL/firewall test vyžaduje skutečný peer/receiver na vzdálené straně (nebo druhou testovací jednotku). Bez peeru reportovat jen „local path/link validated“, ne „ACL validated“. Výsledky musí rozlišovat:
 - link up/down na obou portech,
 - VLAN tag/untag a VLAN ID,
 - L2 neighbor/LLDP,
