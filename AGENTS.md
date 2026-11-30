@@ -220,3 +220,16 @@ Rozšíření navazuje na F-01 až F-45. Stávající ID ani jejich rozsah se ne
 - Pasivní monitorování je výchozí. Aktivní testy vyžadují explicitní scope, potvrzení a bezpečnostní stopku.
 - Do projektu se nepřidává skrytý keylogging, sběr hesel/credentialů, stealth implantát, vzdálené skryté řízení, rogue AP phishing ani automatické deauth rušení cizích klientů.
 - U F-52 je povinné srovnání ESP32 projektu s Hak5 na úrovni funkcí, rádiového/hardwarového řetězce, monitor/injection podpory, PMF, pásma, workflow, bezpečnostních limitů a licencí. Neprovádět rušivý test mimo izolovanou vlastní laboratoř.
+
+
+## Hak5 zařízení – no-extra-HW fit review (2026-11-30)
+
+Výsledek podrobného porovnání je v `docs/hak5-no-extra-hw-review.md`. Bez dodatečného HW jsou prioritní: reusable diagnostic recipes nad F-01/F-08/F-10/F-11/F-13/F-15/F-17, dvouportový VLAN/ACL reachability test inspirovaný SharkLink, lokální UI/alerts a USB inventory/passive triage. Nejde o nové low-level kolektory, pokud již existují odpovídající F funkce.
+
+### F-16 upřesnění (Packet Squirrel overlap)
+
+F-16 znamená **explicitní inline L2 bridge / forwarding test s capture/mirror a stavovou indikací**, nikoli skrytý nebo „neviditelný“ MitM. Transparentní forwarding neznamená neodhalitelnost. Režimy block/isolate/gatekeeper musí mít fyzicky nebo UI potvrzené zapnutí, fail-safe chování, viditelný status a log. Paketové modifikace (DNS spoof, TCP RST, dynamic proxy) nejsou součástí základní diagnostiky.
+
+### USB cable triage – oprava předchozího zjednodušení
+
+Hak5/O.MG Malicious Cable Detector není pouze USB descriptor scanner. Jeho deklarovaný princip je vysokorychlostní elektrická/aktivitní analýza podezřelého kabelu a režim datového blokování. Flipper One může bez dalšího HW provést pouze **software USB inventory/descriptor triage** u enumerovaných zařízení, pokud jeho host stack poskytuje data. To není ekvivalent MCD a nemůže spolehlivě detekovat neenumerující nebo dormantní implantát. Hardware-level MCD zůstává mimo no-extra-HW scope.
