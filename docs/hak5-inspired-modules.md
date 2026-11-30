@@ -121,3 +121,8 @@ Tyto položky jsou návrhy; nepřidávají se automaticky do závazné matice F-
 ## Další krok
 
 Před přidáním jakékoli HID nebo Wi-Fi aktivní funkce doplnit hardwarová ověření do docs/verification.md. Funkční návrhy následně projít a případně rozšířit backlog, nikoli je považovat za implementované.
+
+
+## Aktualizace 2026-11-30 – zařazení do F-plánu A
+
+Na základě výslovného rozhodnutí vlastníka byly bezpečné návrhy a hardwarové gate rozpracovány do F-plánu A jako nové položky F-46 až F-57. Původní F-01 až F-45 zůstávají beze změny. Podrobný rozsah, srovnání ESP32-Deauther vs. Hak5 WiFi Pineapple a další kandidátní zařízení jsou v [docs/f-plan-a-hak5-expansion.md](f-plan-a-hak5-expansion.md). Položky jsou backlog/návrh, nikoli implementované funkce.
