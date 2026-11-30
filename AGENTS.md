@@ -115,7 +115,7 @@ CS = CyberScope (CE/Air), F1 = vlastní funkce Flipper One, vlastní = naše dop
 | ID | Funkce | Co dělá | Převzato z | Stav | Fáze |
 |---|---|---|---|---|---|
 | F-01 | Wired AutoTest | Jedním tlačítkem ověří link, DHCP, DNS, gateway, rychlost a odezvu služeb, výsledek pass/fail | LR, ES, CS | ANO | M4 |
-| F-02 | Profily a cíle testů | Uložené konfigurace testů a opakovaně použitelné cíle. Skupina profilů otestuje všechny VLAN najednou | LR, AC | ANO | M4 |
+| F-02 | Profily a cíle testů | Uložené konfigurace testů a opakovaně použitelné cíle. Skupina profilů otestuje všechny VLAN najednou; zahrnuje Dual-Port Connectivity & Segmentation recipe inspirovaný SharkLink | LR, AC, Shark Jack Display/SharkLink | ANO/ČÁSTEČNĚ – dva porty a driver ověřit; end-to-end ACL/firewall potvrdit jen s peer/receiver na vzdálené straně | M4/M6 |
 | F-03 | Periodic AutoTest | Spouští profily v intervalu 1 min až 24 h a ukládá výsledky pro dlouhodobé sledování přerušovaných poruch | LR, ES, AC | ANO | M6 |
 | F-04 | Switch test (xDP) | Z CDP/LLDP/EDP přečte název switche, port, VLAN a Voice VLAN | LR, AC G2 | ANO | M4 |
 | F-05 | Detekce VLAN | Z přijatého provozu vypíše VLAN ID na portu a rozložení provozu mezi ně | LR | ANO | M4 |
@@ -126,9 +126,9 @@ CS = CyberScope (CE/Air), F1 = vlastní funkce Flipper One, vlastní = naše dop
 | F-10 | Wired Discovery | Inventář zařízení: typ, jméno, adresa, VLAN, switch a port. Zná SNMP agenty, VoIP, tiskárny, hypervizory, Wi-Fi kontrolery | ES, LR | ANO | M4 |
 | F-11 | LAN discovery po vrstvách | Nejdřív čistě pasivně (ARP, IPv6 ND), pak ručně zapíná aktivní kroky (DHCP, VLAN, probe služeb) | F1 | ANO | M4 |
 | F-12 | Problémový engine | Pravidla pro problémy: duplicitní IP, přetížený port, ztráta DHCP lease, half-duplex, změna STP, SNMPv3 agent odpovídající na v1/v2. Ke každému příčina a doporučení | LR, ES, AC | ANO | M6 |
-| F-13 | Path Analysis | Trasa L2/L3 k cíli včetně mezilehlých zařízení, přes SNMP chyby rozhraní a vytížení | LR, ES, AC | ANO | M4 |
+| F-13 | Path Analysis + Dual-Port Segmentation | Trasa L2/L3 k cíli včetně mezilehlých zařízení, přes SNMP chyby rozhraní a vytížení; doplnit dvouportový VLAN/reachability test, očekávanou vs. skutečnou cestu a ACL test pouze s nezávislým peerem | LR, ES, AC, SharkLink workflow | ANO/ČÁSTEČNĚ – peer nutný pro end-to-end ACL verdict | M4/M6 |
 | F-14 | Topologická mapa | Lokální graf sítě z LLDP/SNMP dat (náhrada za cloudovou mapu) | LR, ES | ČÁSTEČNĚ | M6 |
-| F-15 | Packet capture 1G | Zachytává provoz do PCAP, s filtrem a ořezem paketů | LR, ES | ANO | M4 |
+| F-15 | Packet capture 1G | Zachytává provoz do PCAP; capture recipe layer: rozhraní, BPF preset, snaplen, časový/velikostní limit, ring buffer, auto-stop, live statistiky, metadata a report/export | LR, ES, Packet Squirrel/Plunder Bug workflow | ANO – rozšíření workflow, ne nový capture engine | M4/M6 |
 | F-16 | Ethernet MitM sniffer | Zařízení vložené mezi dva porty jako neviditelný most, ukládá PCAP nebo zrcadlí do PC | F1 | ANO | M5 |
 | F-17 | iPerf | Měření TCP/UDP propustnosti a ztrát přes iperf3 | LR, ES, AC | ANO | M4 |
 | F-18 | Reflector + controller | Test propustnosti mezi dvěma jednotkami s prohazováním MAC/IP. Jen naše jednotky, s NetAlly nekompatibilní **[předpoklad]** | LR, ES | ČÁSTEČNĚ | M7 |
@@ -164,9 +164,9 @@ CS = CyberScope (CE/Air), F1 = vlastní funkce Flipper One, vlastní = naše dop
 ### 6.4 Platforma
 | ID | Funkce | Co dělá | Převzato z | Stav | Fáze |
 |---|---|---|---|---|---|
-| F-39 | Lokální reporty | Export výsledků do HTML, PDF a CSV | LR, ES, AC, CS | ANO | M4 |
+| F-39 | Lokální reporty | Export výsledků do HTML, PDF a CSV; zahrnout event/alert evidence, timestampy, triage status a výsledek receptu | LR, ES, AC, CS, Pineapple Pager workflow | ANO | M4/M6 |
 | F-40 | Trendové grafy | Grafy výsledků v čase (ping, capture, propustnost, Wi-Fi) | ES | ANO | M6 |
-| F-41 | Lokální web dashboard | Přehled výsledků a topologie přes vlastní web, náhrada Link-Live | vlastní | ANO | M6 |
+| F-41 | Lokální web dashboard + Alert & Triage | Přehled výsledků a topologie přes vlastní web; živá fronta alertů s prioritou, časem, AP/BSSID, kanálem, evidencí, acknowledge, baseline compare a uložením reportu | vlastní, WiFi Pineapple Pager workflow | ANO | M6 |
 | F-42 | Vzdálené ovládání | Ovládání zařízení přes VNC nebo web v lokální síti | LR, ES, AC | ANO | M6 |
 | F-43 | Export a import nastavení | Záloha a přenos profilů, cílů a prahů mezi jednotkami | ES | ANO | M5 |
 | F-44 | Safe mode | Přepínač, který povolí jen pasivní funkce (pro produkční sítě) | vlastní | ANO | M3 |
@@ -201,17 +201,18 @@ Rozšíření navazuje na F-01 až F-45. Stávající ID ani jejich rozsah se ne
 | ID | Funkce | Co dělá | Inspirace | Stav | Fáze |
 |---|---|---|---|---|
 | F-46 | USB HID servisní recepty | Opakovatelné, viditelné a uživatelem potvrzené servisní klávesnicové scénáře; bez skrytého payloadu | USB Rubber Ducky | ČÁSTEČNĚ – USB device/gadget role neověřena | M7 / HW gate |
-| F-47 | USB událostní automatizace | Reaguje na USB interface/link/test events; ukládá pouze metadata, nikdy obsah kláves | Key Croc (bez keyloggingu) | ANO/ČÁSTEČNĚ – dle událostí dostupných OS | M6 |
-| F-48 | Identifikované USB diagnostické moduly | Otevřený, označený modulární systém (Ethernet/Wi-Fi/UART/HID service); capabilities a audit | O.MG Cable (bez implantátu) | ČÁSTEČNĚ – vyžaduje ověřit rozhraní a moduly | M7 / HW gate |
+| F-47 | USB událostní automatizace + device inventory | Reaguje na USB interface/link/test events; eviduje připojení/odpojení a dostupná metadata/deskriptory enumerovaných zařízení, porovnává lokální baseline a označí neznámé/podezřelé kombinace; nikdy neukládá obsah kláves. Není to MCD ani důkaz čistého kabelu. | Key Croc (bez keyloggingu), O.MG MCD – pouze software triage | ANO/ČÁSTEČNĚ – závisí na datech USB host stacku | M6 |
+| F-48 | Identifikované USB diagnostické moduly + baseline triage | Otevřený, označený modulární systém (Ethernet/Wi-Fi/UART/HID service); capabilities a audit. USB Device Inventory & Baseline Triage: VID/PID, strings, interface class, endpointy a změny proti baseline, pouze pokud je poskytne host stack. Nejde o hardware-level Malicious Cable Detector, analogové měření ani data blocker. | O.MG Cable/MCD – bezpečná softwarová část | ČÁSTEČNĚ – vyžaduje ověřit rozhraní a moduly | M6/M7 / HW gate |
 | F-49 | Wi-Fi AP anomaly / rogue AP monitor | Pasivní baseline: SSID/BSSID, security, channel, RSSI a změny; výstup je podezření, ne automatický verdikt | WiFi Pineapple reconnaissance | ANO/ČÁSTEČNĚ – závisí na monitor-mode a jednom rádiu | M5–M6 |
-| F-50 | Wi-Fi resilience / deauth detector | Pasivně počítá deauth/disassoc události, sleduje PMF/802.11w indikace a změny asociace; reportuje ochranu | WiFi Pineapple active-frame test / ESP32 Deauther | ČÁSTEČNĚ – injection neověřena; aktivní odpojování není v běžném AutoTestu | M5–M6 |
+| F-50 | Wi-Fi resilience / deauth detector | Pasivně počítá deauth/disassoc události, sleduje PMF/802.11w indikace a změny asociace; reportuje ochranu a posílá události do Alert & Triage fronty. Aktivní odpojování není součástí běžného AutoTestu. | WiFi Pineapple active-frame test / ESP32 Deauther | ČÁSTEČNĚ – injection neověřena; pasivní detekce preferována | M5–M6 |
 | F-51 | Wi-Fi assessment workflow | Scope, passivní recon, bezpečnostní audit, lokální report a opakovatelná kampaň | WiFi Pineapple | ANO/ČÁSTEČNĚ – bez rogue AP/credential capture kampaní | M6 |
 | F-52 | ESP32 Deauther kompatibilita – technický benchmark | Eviduje vybraný open-source projekt, funkční rozdíly, chipset/firmware/regionální limity a laboratorní ověřovací plán; neaktivuje útoky na cizí sítě | ESP32-Deauther vs. Hak5 PineAP | ANALÝZA; HW a právní scope gate | M2/M7 |
-| F-53 | Packet Squirrel – lokální network workflow | Zhodnotit safe analog: link metadata, PCAP na autorizovaném portu, VPN/route status; žádný skrytý MitM | Hak5 Packet Squirrel | NÁVRH – prověřit, co pokryjí F-15/F-16 | M6 |
+| F-53 | Packet Squirrel – lokální network workflow | Link metadata, PCAP recipes, explicitní L2 bridge/gate, VPN/route status; DNS sinkhole/spoof evidovat jako oddělený volitelný laboratorní scénář s explicitním scope, potvrzením a rollbackem, nikdy jako běžný AutoTest nebo produkční default. Žádný skrytý MitM. | Hak5 Packet Squirrel | NÁVRH – rozšíření F-15/F-16; sinkhole/spoof pouze izolovaná autorizovaná laboratoř | M6/M7 |
 | F-54 | Shark Jack – Ethernet audit recipe | Recepty pro link, LLDP, DHCP/DNS, discovery a report v autorizované LAN; bez automatické exfiltrace | Hak5 Shark Jack | NÁVRH – možná duplicita F-01/F-10/F-11 | M4/M6 |
 | F-55 | Bash Bunny – multi-mode USB workflow | Prověřit přínos viditelného servisního režimu a přepínatelných profilů; bez skrytého HID/credential payloadu | Hak5 Bash Bunny | NÁVRH – závisí na USB device mode | M7 / HW gate |
-| F-56 | Plunder Bug / LAN tap – hardware interface study | Posoudit pasivní Ethernet tap, USB NIC a port mirror; žádné tvrzení o wire-level tap bez externího HW | Hak5 Plunder Bug | NEOVĚŘENO – samostatný HW projekt | M7 |
+| F-56 | Plunder Bug / LAN tap – hardware interface study | Kompletní HW studie: USB-C Ethernet tap s ASIX AX88772C, auto-negotiation 10/100 Base-T, pasivní záznam nebo aktivní scan; posoudit externí tap, USB NIC a port mirror. F-15/F-16 pokrývají PCAP/inline capture, ale RJ45 PHY Flipperu nevytvoří nezávislou kopii provozu z jiného kabelu. Pokud oba RJ45 slouží bridge, nezbývá nezávislý tap port. Bez externího HW nepředstírat wire-level tap; software-only převzít capture recipes, filtry, ring buffer, live stats, metadata a export. | Hak5 Plunder Bug | NEOVĚŘENO – samostatný HW projekt; nikoli onboard emulace | M7 |
 | F-57 | Screen Crab – HDMI capture feasibility | Zkontrolovat, zda lze bezpečně připojit externí HDMI capture; HDMI výstup Flipper One sám o sobě není HDMI vstup/capture | Hak5 Screen Crab | NE pro onboard; pouze externí capture HW | M7 / HW gate |
+| F-58 | DNS sinkhole / spoof – controlled lab workflow | Samostatný, explicitně zapínaný laboratorní scénář pro ověření DNS politiky, lokální sinkhole a spoof chování; omezený na definované testovací klienty/doménu, s logem, časovým limitem, potvrzením, možností okamžitého stop/rollbacku a bez sběru credentialů. Nikdy defaultně v produkční síti ani v běžném AutoTestu. | Packet Squirrel DNS manipulation | NÁVRH – pouze izolovaná autorizovaná laboratoř; bezpečnostní a síťový gate před implementací | M7 / lab gate |
 
 ### F-plán A – akceptační pravidla rozšíření
 
@@ -233,3 +234,18 @@ F-16 znamená **explicitní inline L2 bridge / forwarding test s capture/mirror 
 ### USB cable triage – oprava předchozího zjednodušení
 
 Hak5/O.MG Malicious Cable Detector není pouze USB descriptor scanner. Jeho deklarovaný princip je vysokorychlostní elektrická/aktivitní analýza podezřelého kabelu a režim datového blokování. Flipper One může bez dalšího HW provést pouze **software USB inventory/descriptor triage** u enumerovaných zařízení, pokud jeho host stack poskytuje data. To není ekvivalent MCD a nemůže spolehlivě detekovat neenumerující nebo dormantní implantát. Hardware-level MCD zůstává mimo no-extra-HW scope.
+
+
+### Přijatá rozšíření z Hak5 fit review (2026-11-30)
+
+Následující doporučení jsou tímto převzata do backlogu; neznamená to implementaci ani potvrzení hardwarové podpory:
+
+- **F-15:** capture recipes nad existujícím PCAP enginem: BPF presety, snaplen, ring buffer, limity, auto-stop, live statistiky, metadata a report.
+- **F-16:** explicitní L2 bridge/forwarding, stav portů a čítače, capture/mirror, viditelný gate, fail-safe rollback. Transparentní bridge není neviditelný.
+- **F-02/F-13:** Dual-Port Connectivity & Segmentation Test. Bez nezávislého peeru nelze vydat end-to-end potvrzení ACL/firewallu; reportovat jen skutečně ověřenou lokální cestu.
+- **F-39/F-41/F-49/F-50:** Alert & Triage fronta inspirovaná Pagerem: priorita, timestamp, AP/BSSID, kanál, evidence, acknowledge, baseline compare a report.
+- **F-47/F-48:** USB Device Inventory & Baseline Triage pouze pro enumerovaná zařízení a dostupné host descriptors. Výsledek je known/unknown/suspicious pattern, nikdy „clean cable“.
+- **F-56 – Plunder Bug, kompletní poznámky:** Plunder Bug je fyzický USB-C Ethernet tap / USB NIC s ASIX AX88772C a 10/100 Base-T auto-negotiation; Hak5 uvádí pasivní recording i active scanning. F-15/F-16 již pokrývají PCAP a inline capture, ale ne nezávislý tap na jiném kabelu. Dva RJ45 Flipperu neposkytují automaticky třetí kopii provozu; pokud jsou použity jako bridge, nelze je současně považovat za nezávislý tap. Software-only přebíráme workflow (capture recipes, filter presets, ring buffer, live stats, packet metadata, export). Samostatný pasivní tap, fyzické odbočení provozu a USB NIC kompatibilita vyžadují externí hardware a test; F-56 proto zůstává HW study, nikoli onboard feature.
+- **F-46/F-55:** USB HID/device personality a multi-mode zůstávají blokované, dokud není na konkrétní revizi ověřena USB device/gadget role. USB host port není důkaz device role.
+- **F-58 – DNS sinkhole/spoof:** evidovat jako samostatnou volitelnou laboratorní funkci inspirovanou Packet Squirrel. Pouze izolovaná autorizovaná laboratoř, explicitní scope/consent, omezení klientů a domén, časový limit, audit log a okamžitý rollback. Není součástí produkčního AutoTestu; žádné skryté přesměrování nebo sběr přihlašovacích údajů.
+
