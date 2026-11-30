@@ -192,3 +192,31 @@ Opatři vývojovou desku: Armsom Sige5 / Banana Pi BPI-M5 Pro (doporučená Flip
 ## 9. Spolupráce s Flipperem
 Vstup: https://docs.flipper.net/one/how-to-join, task trackery https://github.com/orgs/flipperdevices/projects, repozitáře https://github.com/flipperdevices, Discord https://discord.com/invite/flipper.
 Pravidla: komentuj jen úkoly s labelem `help wanted`, a to konkrétním příspěvkem (kód, test, měření). Nejvhodnější sekce: Testing → Network.
+
+
+## 6.5 F-plán A – Hak5-inspired rozšíření (návrh, 2026-11-30)
+
+Rozšíření navazuje na F-01 až F-45. Stávající ID ani jejich rozsah se nemění. Podrobná analýza, hardwarové gate a srovnání zařízení jsou v `docs/f-plan-a-hak5-expansion.md`.
+
+| ID | Funkce | Co dělá | Inspirace | Stav | Fáze |
+|---|---|---|---|---|
+| F-46 | USB HID servisní recepty | Opakovatelné, viditelné a uživatelem potvrzené servisní klávesnicové scénáře; bez skrytého payloadu | USB Rubber Ducky | ČÁSTEČNĚ – USB device/gadget role neověřena | M7 / HW gate |
+| F-47 | USB událostní automatizace | Reaguje na USB interface/link/test events; ukládá pouze metadata, nikdy obsah kláves | Key Croc (bez keyloggingu) | ANO/ČÁSTEČNĚ – dle událostí dostupných OS | M6 |
+| F-48 | Identifikované USB diagnostické moduly | Otevřený, označený modulární systém (Ethernet/Wi-Fi/UART/HID service); capabilities a audit | O.MG Cable (bez implantátu) | ČÁSTEČNĚ – vyžaduje ověřit rozhraní a moduly | M7 / HW gate |
+| F-49 | Wi-Fi AP anomaly / rogue AP monitor | Pasivní baseline: SSID/BSSID, security, channel, RSSI a změny; výstup je podezření, ne automatický verdikt | WiFi Pineapple reconnaissance | ANO/ČÁSTEČNĚ – závisí na monitor-mode a jednom rádiu | M5–M6 |
+| F-50 | Wi-Fi resilience / deauth detector | Pasivně počítá deauth/disassoc události, sleduje PMF/802.11w indikace a změny asociace; reportuje ochranu | WiFi Pineapple active-frame test / ESP32 Deauther | ČÁSTEČNĚ – injection neověřena; aktivní odpojování není v běžném AutoTestu | M5–M6 |
+| F-51 | Wi-Fi assessment workflow | Scope, passivní recon, bezpečnostní audit, lokální report a opakovatelná kampaň | WiFi Pineapple | ANO/ČÁSTEČNĚ – bez rogue AP/credential capture kampaní | M6 |
+| F-52 | ESP32 Deauther kompatibilita – technický benchmark | Eviduje vybraný open-source projekt, funkční rozdíly, chipset/firmware/regionální limity a laboratorní ověřovací plán; neaktivuje útoky na cizí sítě | ESP32-Deauther vs. Hak5 PineAP | ANALÝZA; HW a právní scope gate | M2/M7 |
+| F-53 | Packet Squirrel – lokální network workflow | Zhodnotit safe analog: link metadata, PCAP na autorizovaném portu, VPN/route status; žádný skrytý MitM | Hak5 Packet Squirrel | NÁVRH – prověřit, co pokryjí F-15/F-16 | M6 |
+| F-54 | Shark Jack – Ethernet audit recipe | Recepty pro link, LLDP, DHCP/DNS, discovery a report v autorizované LAN; bez automatické exfiltrace | Hak5 Shark Jack | NÁVRH – možná duplicita F-01/F-10/F-11 | M4/M6 |
+| F-55 | Bash Bunny – multi-mode USB workflow | Prověřit přínos viditelného servisního režimu a přepínatelných profilů; bez skrytého HID/credential payloadu | Hak5 Bash Bunny | NÁVRH – závisí na USB device mode | M7 / HW gate |
+| F-56 | Plunder Bug / LAN tap – hardware interface study | Posoudit pasivní Ethernet tap, USB NIC a port mirror; žádné tvrzení o wire-level tap bez externího HW | Hak5 Plunder Bug | NEOVĚŘENO – samostatný HW projekt | M7 |
+| F-57 | Screen Crab – HDMI capture feasibility | Zkontrolovat, zda lze bezpečně připojit externí HDMI capture; HDMI výstup Flipper One sám o sobě není HDMI vstup/capture | Hak5 Screen Crab | NE pro onboard; pouze externí capture HW | M7 / HW gate |
+
+### F-plán A – akceptační pravidla rozšíření
+
+- F-46 až F-57 jsou backlogové návrhy, nikoli implementované funkce.
+- Před zahájením implementace se provede hardwarový gate podle `docs/verification.md`; výsledky se označí [ověřeno], [neověřeno] nebo [předpoklad].
+- Pasivní monitorování je výchozí. Aktivní testy vyžadují explicitní scope, potvrzení a bezpečnostní stopku.
+- Do projektu se nepřidává skrytý keylogging, sběr hesel/credentialů, stealth implantát, vzdálené skryté řízení, rogue AP phishing ani automatické deauth rušení cizích klientů.
+- U F-52 je povinné srovnání ESP32 projektu s Hak5 na úrovni funkcí, rádiového/hardwarového řetězce, monitor/injection podpory, PMF, pásma, workflow, bezpečnostních limitů a licencí. Neprovádět rušivý test mimo izolovanou vlastní laboratoř.
