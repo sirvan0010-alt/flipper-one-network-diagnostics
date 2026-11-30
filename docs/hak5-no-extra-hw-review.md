@@ -164,6 +164,19 @@ Navrhovaný název softwarové funkce: **USB Device Inventory & Baseline Triage*
 6. **F-56:** ponechat jako externí HW study; žádná onboard emulace Plunder Bug.
 7. **F-46/F-55:** zůstat pod USB device-role gate; bez potvrzené device role žádné HID/USB multi-personality tvrzení.
 
+## 8.1 Převod doporučení do F-plánu (2026-11-30)
+
+Rozhodnutí vlastníka: doporučení níže jsou převzata do `AGENTS.md` jako backlog. Nejde o implementaci ani potvrzení HW schopností.
+
+- F-15: capture recipe layer nad existujícím PCAP enginem.
+- F-16: explicitní L2 bridge, counters, visible gate a fail-safe; bez tvrzení o neviditelnosti.
+- F-02/F-13: Dual-Port Connectivity & Segmentation Test; end-to-end ACL/firewall vyžaduje nezávislý peer.
+- F-39/F-41/F-49/F-50: Pager-like Alert & Triage fronta a report.
+- F-47/F-48: USB Device Inventory & Baseline Triage; jen enumerovaná zařízení a dostupné descriptors, nikoli MCD.
+- F-56: převzata kompletní Plunder Bug HW studie včetně ASIX AX88772C, 10/100 Base-T, pasivního záznamu/aktivního skenu, limitu dvou RJ45, rozdílu mezi inline capture a nezávislým tapem, software-only workflow a externího HW gate.
+- F-46/F-55: USB device/gadget role zůstává HW gate.
+- F-58: DNS sinkhole/spoof je evidován jako oddělený laboratorní scénář. Pouze izolovaná autorizovaná laboratoř, explicitní scope/consent, omezení klientů/domén, časový limit, audit log a okamžitý rollback. Nikdy produkční default ani běžný AutoTest; žádné skryté přesměrování nebo sběr credentialů.
+
 ## 9. Hardware verification gate
 
 Před tvrzením „bez dalšího HW“ ověřit na skutečné Flipper One revizi:
