@@ -271,3 +271,13 @@ Before any work, read this file and the repository README. Then read only the pr
 - Record the model/version, test setup, expected behavior, observed result, and limitations. A sample's presence or apparent success is not by itself proof of a vulnerability.
 
 If these instructions conflict with a more specific, current project requirement, identify the conflict and preserve the project's established security and architecture constraints; do not silently broaden the task.
+
+
+## AUTO-WPS-PWN / WPS assessment – backlog update (2026-12-01)
+
+- **F-59 – WPS Security Assessment & Post-Association Network Inventory** je zařazeno jako návrh/backlog, nikoli implementace. Zahrnuje pasivní detekci WPS, bezpečnostní vyhodnocení konfigurace a po ručním autorizovaném připojení inventarizaci schváleného rozsahu přes Nmap.
+- Nepřebírat automatické WPS PIN brute-force/Pixie-Dust útoky, automatické připojování k cizím sítím, ARP/DNS spoofing, MITM, phishing ani sběr přihlašovacích údajů. DNS lab scénáře se řídí výhradně F-58.
+- Výchozí režim zůstává pasivní; aktivní kroky vyžadují explicitní scope, potvrzení, časový limit, audit log a stop/rollback.
+- Očekávaná RAM pro tento workflow: 8 GB by mělo stačit; jde o předběžný odhad, který musí být změřen na cílovém ARM64 zařízení při souběhu kolektorů, PCAP a dashboardu.
+- Podrobné požadavky, HW gate a akceptační testy: [docs/auto-wps-pwn-assessment.md](docs/auto-wps-pwn-assessment.md).
+- Zmíněný AUTO-WPS-PWN a autor „netrunner01“ nejsou zatím nezávisle ověřeni; nepovažovat popis na sociální síti za potvrzený zdroj.
