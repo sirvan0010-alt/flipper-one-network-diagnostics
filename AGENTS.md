@@ -281,3 +281,15 @@ If these instructions conflict with a more specific, current project requirement
 - Očekávaná RAM pro tento workflow: 8 GB by mělo stačit; jde o předběžný odhad, který musí být změřen na cílovém ARM64 zařízení při souběhu kolektorů, PCAP a dashboardu.
 - Podrobné požadavky, HW gate a akceptační testy: [docs/auto-wps-pwn-assessment.md](docs/auto-wps-pwn-assessment.md).
 - Zmíněný AUTO-WPS-PWN a autor „netrunner01“ nejsou zatím nezávisle ověřeni; nepovažovat popis na sociální síti za potvrzený zdroj.
+
+
+## F-plán B – Link status & switch port locate (2026-12-02)
+
+- **F-60 – Link Presence & Switch Port Identification / Locate** je backlogový návrh, nikoli implementovaná ani HW ověřená funkce. Rozšiřuje F-01/F-04/F-06; nevytváří duplicitní link nebo LLDP kolektor.
+- **Detekce linku:** zjistit pro vybrané Ethernet rozhraní link up/down a carrier stav; pokud driver poskytne, doplnit rychlost/duplex a čas změny. Preferovat standardní read-only rozhraní Linuxu (např. sysfs `carrier`/`operstate`, `ip link`, `ethtool` při dostupnosti). Rozlišit administrativně vypnuté rozhraní, odpojený kabel a link down, pouze pokud dostupná data dovolují spolehlivý závěr.
+- **Identifikace switch portu:** znovu použít F-04 LLDP/CDP/EDP a zobrazit switch system name + remote port ID/description; SNMP LLDP-MIB/IF-MIB read-only dotazy jsou volitelné pouze při dostupném `snmp` nástroji, autorizovaném přístupu a podporovaném switchi.
+- **Blikání LED portu (Locate):** pouze volitelná management akce na spravovatelném switchi, pokud výrobce/model poskytuje podporované port-locate API/CLI nebo vendor-specific management mechanismus. LLDP samo o sobě LED portu nebliká a standardní link status nezaručuje možnost remote locate. Nezaměňovat LED na Flipperově vlastním RJ45 portu za LED vzdáleného switch portu.
+- Akce musí být explicitně potvrzená, omezena na vybraný switch/port, časově limitovaná a po doběhnutí automaticky ukončená/vrácená do původního stavu, pokud to management API podporuje. Použít nejnižší potřebná oprávnění; žádné vypnutí portu, změna VLAN, konfigurace nebo restart portu jako náhradní metoda. Safe mode dovoluje pouze read-only detekci, nikoli LED locate.
+- **Stav:** NÁVRH – software-only link status je očekávatelně proveditelný, ale konkrétní Flipper One driver/sysfs výstup ověřit na cílovém HW. Remote LED locate je závislý na modelu switche, management protokolu a oprávnění; bez kompatibilního switche nelze slíbit.
+- **Fáze:** M1 ověřit link/carrier na obou RJ45; M4 integrovat do Wired AutoTest a LLDP switch testu; remote locate jako volitelná M6 funkce po ověření podporovaných switchů.
+- **Akceptační testy:** (1) kabel odpojen/připojen a link up/down zaznamenán; (2) rozlišit link status od administrativního down, pokud driver poskytuje stav; (3) LLDP identifikuje switch a port bez duplicity kolektoru; (4) na jednom podporovaném managed switchi potvrdit správný port blink, timeout a návrat LED režimu; (5) nepodporovaný switch nebo chybějící oprávnění vrátí „unsupported/permission denied“, nikoli falešný úspěch; (6) read-only safe mode neprovádí locate akci.
