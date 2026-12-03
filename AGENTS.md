@@ -293,3 +293,37 @@ If these instructions conflict with a more specific, current project requirement
 - **Stav:** NÁVRH – software-only link status je očekávatelně proveditelný, ale konkrétní Flipper One driver/sysfs výstup ověřit na cílovém HW. Remote LED locate je závislý na modelu switche, management protokolu a oprávnění; bez kompatibilního switche nelze slíbit.
 - **Fáze:** M1 ověřit link/carrier na obou RJ45; M4 integrovat do Wired AutoTest a LLDP switch testu; remote locate jako volitelná M6 funkce po ověření podporovaných switchů.
 - **Akceptační testy:** (1) kabel odpojen/připojen a link up/down zaznamenán; (2) rozlišit link status od administrativního down, pokud driver poskytuje stav; (3) LLDP identifikuje switch a port bez duplicity kolektoru; (4) na jednom podporovaném managed switchi potvrdit správný port blink, timeout a návrat LED režimu; (5) nepodporovaný switch nebo chybějící oprávnění vrátí „unsupported/permission denied“, nikoli falešný úspěch; (6) read-only safe mode neprovádí locate akci.
+
+
+## F-plán C – Převzetí bezpečných konceptů z ESP32 wireless research projektů (2026-12-03)
+
+Tento záznam vychází z dodaného přehledu ESP32 Marauder, Bruce, GhostESP Revival, ProjectZero/C5Lab, Piglet, Dual Band Wardriver, OUI-Spy Unified, Evil Portal a ESP32-C5 J4CK3D. Jde o inspiraci a backlog, nikoli o potvrzení, že všechny popsané funkce/projekty podporují ESP32-C5 nebo že jsou jejich schopnosti ověřené. Před převzetím konkrétního kódu se musí samostatně ověřit licence, aktivita upstreamu, přesný HW target a bezpečnost.
+
+### Co znovu použít / neduplikovat
+- **F-20 až F-32 zůstávají hlavní Wi-Fi/BLE plán:** pasivní sken AP/klientů, channel map, RSSI/time series, roaming, Locate, PCAP, BLE discovery a survey. Nepřidávat druhý paralelní scanner ani vlastní obecný Wi-Fi/BLE framework. Inspiraci z Marauder/GhostESP použít jen pro UX, parsování metadat a workflow tam, kde chybí upstream Flipper OS/BlueZ/iw/tcpdump.
+- **PCAP a živé předání do Wiresharku:** navázat na F-15/F-27 a stávající tcpdump/PCAP. Live stream je volitelný lokální transport do uživatelem spuštěného Wiresharku; nesmí zavést cloudovou službu ani duplikovat capture engine.
+- **OUI/vendor enrichment:** doplnit do F-10/F-23/F-33 jako lokální offline databázi s uvedením data/verze databáze; OUI je pouze indicie výrobce, ne důkaz typu, identity ani důvěryhodnosti zařízení.
+- **Wardriving / RF survey log:** nový F-61, pouze pasivní a výslovně zapnutý sběr beacon/BLE metadat, RSSI, kanálu, času a polohy z externího GNSS, pokud je připojen a ověřen. Ukládání lokálně na disk/SD; export CSV/GeoJSON a volitelný kompatibilní WiGLE formát. Bez automatického uploadu, výchozího vypnutého geotaggingu, možnosti anonymizace/omezení přesnosti a mazání dat. Nezaznamenávat payloady, identity klientů ani osobní údaje nad rámec nezbytného diagnostického účelu. F-61 je volitelný M7 prototyp, závislý na GPS/GNSS HW a regulačním ověření; Flipper One integrované GNSS není potvrzeno.
+- **Skriptování a rozšíření aplikací:** preferovat oficiální FlipCTL .fap.py/.fap.js a dostupné runtime/API. Nepřidávat paralelní Lua/JS runtime jen kvůli inspiraci Bruce/GhostESP. Vlastní skripty musí volat schválené kolektory/policy API, nikoli obcházet Safe Mode.
+- **Lokální web/mobile UI a multi-device workflow:** navázat na F-41 až F-43. Mobilní zařízení je pouze lokální klient UI; bez cloudu a bez povinného telefonu/PC. Orchestrace více jednotek/peer testy zůstávají volitelné M7 a vyžadují explicitní párování, autentizaci, šifrovaný lokální transport a jasný vlastník/cíl testu.
+
+### Bezpečnostní a scope hranice
+- **Nepřebírat:** deauthentication/disassociation, beacon spam/blackout, Evil Twin/Rogue AP, captive portal sbírající hesla, credential harvesting, Karma impersonation, automatické připojování ke cizím sítím, WPA/WPA3 exploit/overflow, brute force, handshake cracking workflow ani obcházení autentizace. Tyto funkce nejsou součástí našeho diagnostického produktu.
+- Wi-Fi monitor/capture a BLE survey jsou pasivní; aktivní probe/testy vyžadují autorizovaný scope, explicitní potvrzení, časový limit, audit a Safe Mode blokaci. Žádné automatické injection; schopnosti driveru se nesmějí odvozovat z existence ESP32 projektu.
+- Sub-GHz, RFID/NFC, IR, BadUSB, LoRa, SDR a 5G nejsou síťové diagnostické funkce tohoto repozitáře. Zachovat pouze existující oddělené integrace (např. F-45 Proxmark5) a nebudovat duplicitní multi-tool firmware.
+
+### Hardware a architektura
+- ESP32-C5 je pouze **kandidát na samostatný externí companion/radio modul**, nikoli předpokládaná součást Flipper One. Než se cokoli plánuje jako implementace, ověřit skutečnou revizi modulu, dostupný upstream driver/firmware, 2,4/5 GHz režimy, BLE/802.15.4 souběh, USB/UART transport, napájení, anténní konfiguraci, regulační doménu a dlouhodobou podporu.
+- Nepředpokládat 6 GHz, Wi-Fi 6E/7, MLO, injection ani souběžný STA+monitor jen z označení ESP32-C5 nebo marketingového popisu. Každý režim vyžaduje reprodukovatelný test na konkrétním modulu a driveru.
+- Pokud se externí rádio někdy schválí, připojit ho jako samostatný Radio Adapter/Collector za stávající verzovaný JSON kontrakt; UI, SQLite, reporty a Safe Mode zůstávají v existujícím Core. Nepřidávat ESP32 specifickou logiku do doménového jádra.
+- Baterie, OLED, dotyk a snadné flashování jsou vlastnosti companion desky, ne požadavek na změnu Flipper One architektury. Prioritou zůstává samostatný provoz Flipper One bez povinného PC/cloud.
+
+### F-61 – Passive Wireless Survey & Geotagged Export
+- **Stav:** backlog / volitelný M7 prototyp; žádná implementace ani HW ověření.
+- **Rozsah:** slučuje pasivní Wi-Fi/BLE pozorování z F-22/F-23/F-27/F-30 s volitelným GNSS timestamp/location tagem; deduplikace a časové série; lokální export CSV/GeoJSON a volitelně WiGLE-kompatibilní formát.
+- **Závislosti:** ověřený GNSS přijímač (externí), lokální úložiště, přesnost času/polohy, databáze OUI s verzí; ověřit kapacitu a spotřebu při dlouhém záznamu.
+- **Soukromí:** explicitní start/stop, jasná indikace záznamu, geotagging default OFF, žádný automatický upload, volitelná redukce přesnosti/anonimizace, retenční limit a mazání. Sběr jen nezbytných beacon/BLE reklamních metadat; žádný obsah komunikace ani credential data.
+- **Akceptace:** pasivní režim bez vysílání; ověřit časovou synchronizaci a GNSS fix; výpadek GPS nesmí zastavit RF logování; export validní a lokální; Safe Mode dovoluje pouze pasivní sběr; bez GNSS se funkce správně označí jako „location unavailable“.
+
+### Rozhodnutí
+Převzít koncepty pasivního survey, OUI enrichment, lokální PCAP workflow, export a modulární adaptér. Stávající F-20 až F-32 rozšířit jen tam, kde upstream nepokrývá konkrétní potřebu. ESP32-C5 companion a F-61 ponechat jako volitelné M7; nepřesouvat do MVP a neměnit kvůli nim Core/API.
