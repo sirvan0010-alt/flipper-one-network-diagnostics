@@ -281,3 +281,108 @@ If these instructions conflict with a more specific, current project requirement
 - Očekávaná RAM pro tento workflow: 8 GB by mělo stačit; jde o předběžný odhad, který musí být změřen na cílovém ARM64 zařízení při souběhu kolektorů, PCAP a dashboardu.
 - Podrobné požadavky, HW gate a akceptační testy: [docs/auto-wps-pwn-assessment.md](docs/auto-wps-pwn-assessment.md).
 - Zmíněný AUTO-WPS-PWN a autor „netrunner01“ nejsou zatím nezávisle ověřeni; nepovažovat popis na sociální síti za potvrzený zdroj.
+
+
+## F-plán B – Link status & switch port locate (2026-12-02)
+
+- **F-60 – Link Presence & Switch Port Identification / Locate** je backlogový návrh, nikoli implementovaná ani HW ověřená funkce. Rozšiřuje F-01/F-04/F-06; nevytváří duplicitní link nebo LLDP kolektor.
+- **Detekce linku:** zjistit pro vybrané Ethernet rozhraní link up/down a carrier stav; pokud driver poskytne, doplnit rychlost/duplex a čas změny. Preferovat standardní read-only rozhraní Linuxu (např. sysfs `carrier`/`operstate`, `ip link`, `ethtool` při dostupnosti). Rozlišit administrativně vypnuté rozhraní, odpojený kabel a link down, pouze pokud dostupná data dovolují spolehlivý závěr.
+- **Identifikace switch portu:** znovu použít F-04 LLDP/CDP/EDP a zobrazit switch system name + remote port ID/description; SNMP LLDP-MIB/IF-MIB read-only dotazy jsou volitelné pouze při dostupném `snmp` nástroji, autorizovaném přístupu a podporovaném switchi.
+- **Blikání LED portu (Locate):** pouze volitelná management akce na spravovatelném switchi, pokud výrobce/model poskytuje podporované port-locate API/CLI nebo vendor-specific management mechanismus. LLDP samo o sobě LED portu nebliká a standardní link status nezaručuje možnost remote locate. Nezaměňovat LED na Flipperově vlastním RJ45 portu za LED vzdáleného switch portu.
+- Akce musí být explicitně potvrzená, omezena na vybraný switch/port, časově limitovaná a po doběhnutí automaticky ukončená/vrácená do původního stavu, pokud to management API podporuje. Použít nejnižší potřebná oprávnění; žádné vypnutí portu, změna VLAN, konfigurace nebo restart portu jako náhradní metoda. Safe mode dovoluje pouze read-only detekci, nikoli LED locate.
+- **Stav:** NÁVRH – software-only link status je očekávatelně proveditelný, ale konkrétní Flipper One driver/sysfs výstup ověřit na cílovém HW. Remote LED locate je závislý na modelu switche, management protokolu a oprávnění; bez kompatibilního switche nelze slíbit.
+- **Fáze:** M1 ověřit link/carrier na obou RJ45; M4 integrovat do Wired AutoTest a LLDP switch testu; remote locate jako volitelná M6 funkce po ověření podporovaných switchů.
+- **Akceptační testy:** (1) kabel odpojen/připojen a link up/down zaznamenán; (2) rozlišit link status od administrativního down, pokud driver poskytuje stav; (3) LLDP identifikuje switch a port bez duplicity kolektoru; (4) na jednom podporovaném managed switchi potvrdit správný port blink, timeout a návrat LED režimu; (5) nepodporovaný switch nebo chybějící oprávnění vrátí „unsupported/permission denied“, nikoli falešný úspěch; (6) read-only safe mode neprovádí locate akci.
+
+
+## F-plán C – Převzetí bezpečných konceptů z ESP32 wireless research projektů (2026-12-03)
+
+Tento záznam vychází z dodaného přehledu ESP32 Marauder, Bruce, GhostESP Revival, ProjectZero/C5Lab, Piglet, Dual Band Wardriver, OUI-Spy Unified, Evil Portal a ESP32-C5 J4CK3D. Jde o inspiraci a backlog, nikoli o potvrzení, že všechny popsané funkce/projekty podporují ESP32-C5 nebo že jsou jejich schopnosti ověřené. Před převzetím konkrétního kódu se musí samostatně ověřit licence, aktivita upstreamu, přesný HW target a bezpečnost.
+
+### Co znovu použít / neduplikovat
+- **F-20 až F-32 zůstávají hlavní Wi-Fi/BLE plán:** pasivní sken AP/klientů, channel map, RSSI/time series, roaming, Locate, PCAP, BLE discovery a survey. Nepřidávat druhý paralelní scanner ani vlastní obecný Wi-Fi/BLE framework. Inspiraci z Marauder/GhostESP použít jen pro UX, parsování metadat a workflow tam, kde chybí upstream Flipper OS/BlueZ/iw/tcpdump.
+- **PCAP a živé předání do Wiresharku:** navázat na F-15/F-27 a stávající tcpdump/PCAP. Live stream je volitelný lokální transport do uživatelem spuštěného Wiresharku; nesmí zavést cloudovou službu ani duplikovat capture engine.
+- **OUI/vendor enrichment:** doplnit do F-10/F-23/F-33 jako lokální offline databázi s uvedením data/verze databáze; OUI je pouze indicie výrobce, ne důkaz typu, identity ani důvěryhodnosti zařízení.
+- **Wardriving / RF survey log:** nový F-61, pouze pasivní a výslovně zapnutý sběr beacon/BLE metadat, RSSI, kanálu, času a polohy z externího GNSS, pokud je připojen a ověřen. Ukládání lokálně na disk/SD; export CSV/GeoJSON a volitelný kompatibilní WiGLE formát. Bez automatického uploadu, výchozího vypnutého geotaggingu, možnosti anonymizace/omezení přesnosti a mazání dat. Nezaznamenávat payloady, identity klientů ani osobní údaje nad rámec nezbytného diagnostického účelu. F-61 je volitelný M7 prototyp, závislý na GPS/GNSS HW a regulačním ověření; Flipper One integrované GNSS není potvrzeno.
+- **Skriptování a rozšíření aplikací:** preferovat oficiální FlipCTL .fap.py/.fap.js a dostupné runtime/API. Nepřidávat paralelní Lua/JS runtime jen kvůli inspiraci Bruce/GhostESP. Vlastní skripty musí volat schválené kolektory/policy API, nikoli obcházet Safe Mode.
+- **Lokální web/mobile UI a multi-device workflow:** navázat na F-41 až F-43. Mobilní zařízení je pouze lokální klient UI; bez cloudu a bez povinného telefonu/PC. Orchestrace více jednotek/peer testy zůstávají volitelné M7 a vyžadují explicitní párování, autentizaci, šifrovaný lokální transport a jasný vlastník/cíl testu.
+
+### Bezpečnostní a scope hranice
+- **Nepřebírat:** deauthentication/disassociation, beacon spam/blackout, Evil Twin/Rogue AP, captive portal sbírající hesla, credential harvesting, Karma impersonation, automatické připojování ke cizím sítím, WPA/WPA3 exploit/overflow, brute force, handshake cracking workflow ani obcházení autentizace. Tyto funkce nejsou součástí našeho diagnostického produktu.
+- Wi-Fi monitor/capture a BLE survey jsou pasivní; aktivní probe/testy vyžadují autorizovaný scope, explicitní potvrzení, časový limit, audit a Safe Mode blokaci. Žádné automatické injection; schopnosti driveru se nesmějí odvozovat z existence ESP32 projektu.
+- Sub-GHz, RFID/NFC, IR, BadUSB, LoRa, SDR a 5G nejsou síťové diagnostické funkce tohoto repozitáře. Zachovat pouze existující oddělené integrace (např. F-45 Proxmark5) a nebudovat duplicitní multi-tool firmware.
+
+### Hardware a architektura
+- ESP32-C5 je pouze **kandidát na samostatný externí companion/radio modul**, nikoli předpokládaná součást Flipper One. Než se cokoli plánuje jako implementace, ověřit skutečnou revizi modulu, dostupný upstream driver/firmware, 2,4/5 GHz režimy, BLE/802.15.4 souběh, USB/UART transport, napájení, anténní konfiguraci, regulační doménu a dlouhodobou podporu.
+- Nepředpokládat 6 GHz, Wi-Fi 6E/7, MLO, injection ani souběžný STA+monitor jen z označení ESP32-C5 nebo marketingového popisu. Každý režim vyžaduje reprodukovatelný test na konkrétním modulu a driveru.
+- Pokud se externí rádio někdy schválí, připojit ho jako samostatný Radio Adapter/Collector za stávající verzovaný JSON kontrakt; UI, SQLite, reporty a Safe Mode zůstávají v existujícím Core. Nepřidávat ESP32 specifickou logiku do doménového jádra.
+- Baterie, OLED, dotyk a snadné flashování jsou vlastnosti companion desky, ne požadavek na změnu Flipper One architektury. Prioritou zůstává samostatný provoz Flipper One bez povinného PC/cloud.
+
+### F-61 – Passive Wireless Survey & Geotagged Export
+- **Stav:** backlog / volitelný M7 prototyp; žádná implementace ani HW ověření.
+- **Rozsah:** slučuje pasivní Wi-Fi/BLE pozorování z F-22/F-23/F-27/F-30 s volitelným GNSS timestamp/location tagem; deduplikace a časové série; lokální export CSV/GeoJSON a volitelně WiGLE-kompatibilní formát.
+- **Závislosti:** ověřený GNSS přijímač (externí), lokální úložiště, přesnost času/polohy, databáze OUI s verzí; ověřit kapacitu a spotřebu při dlouhém záznamu.
+- **Soukromí:** explicitní start/stop, jasná indikace záznamu, geotagging default OFF, žádný automatický upload, volitelná redukce přesnosti/anonimizace, retenční limit a mazání. Sběr jen nezbytných beacon/BLE reklamních metadat; žádný obsah komunikace ani credential data.
+- **Akceptace:** pasivní režim bez vysílání; ověřit časovou synchronizaci a GNSS fix; výpadek GPS nesmí zastavit RF logování; export validní a lokální; Safe Mode dovoluje pouze pasivní sběr; bez GNSS se funkce správně označí jako „location unavailable“.
+
+### Rozhodnutí
+Převzít koncepty pasivního survey, OUI enrichment, lokální PCAP workflow, export a modulární adaptér. Stávající F-20 až F-32 rozšířit jen tam, kde upstream nepokrývá konkrétní potřebu. ESP32-C5 companion a F-61 ponechat jako volitelné M7; nepřesouvat do MVP a neměnit kvůli nim Core/API.
+
+
+## F-plán D – Wireless Security Research & Authorized Lab Testing (2026-12-03)
+
+Tato oblast rozšiřuje F-26 (Wi-Fi security audit), F-27 (PCAP), F-41 (Alert & Triage) a F-44 (Safe Mode). Je to plánovaná funkční oblast pro obrannou diagnostiku a kontrolované laboratorní ověřování; nejde o implementaci ani potvrzení podpory konkrétního rádia/driveru.
+
+### Rozsah podle bezpečnostních scénářů
+
+| Scénář / hrozba | Zařazená funkce | Povolený rozsah | Nepovolený rozsah |
+|---|---|---|---|
+| Deauthentication / disassociation | Detekce, korelace a report management rámců; vyhodnocení PMF/802.11w konfigurace a dopadu na dostupnost | Pasivní PCAP analýza; neškodná simulace událostí v offline parser testech; autorizovaný laboratorní test pouze přes předem připravený testovací harness s omezeným dosahem a explicitním potvrzením | Automatické deauth/disassoc vysílání nebo rušení klientů |
+| Evil Twin / Rogue AP | Detekce podezřelých AP a změn identity | Porovnání SSID/BSSID/OUI/kanálu/RSN IE/certifikátových a dalších dostupných indikátorů; baseline a alert; laboratorní syntetické záznamy | Vytváření podvodného AP k oklamání uživatelů nebo klientů |
+| Captive portal phishing | Audit a detekce rizik portálu | Kontrola TLS, domény, přesměrování, formulářových polí a podezřelých vzorů bez odesílání tajemství; syntetický portál s testovacími hodnotami | Phishingový portál, sběr nebo přeposílání skutečných hesel či tokenů |
+| Credential exposure | Kontrola ochrany přihlašovacích údajů | Detekce přenosu přihlašovacích údajů v nezabezpečeném kanálu v autorizovaném PCAP; testovací účty a syntetická data; kontrola logování a redakce tajemství | Credential harvesting, ukládání nebo export skutečných hesel, session cookies či tokenů |
+| WPA3 / autentizace | Audit konfigurace a detekce známých rizik | Kontrola SAE/PMF a souvisejících parametrů, verze a bezpečnostní upozornění; pasivní rozpoznání známých indikátorů; laboratorní reprodukce pouze jako neškodný test parseru nebo ověřovací harness bez exploitačního payloadu | Exploitace WPA3, obcházení autentizace nebo získávání klíčů |
+| Password guessing / brute force | Audit odolnosti autentizace | Offline odhad síly hesel na uživatelem dodaných testovacích vzorcích; kontrola politiky, rate-limit/lockout konfigurace a bezpečné simulace počtu neúspěšných pokusů bez odesílání pokusů proti službě | Automatizované hádání hesel, online brute force, WPS PIN útoky nebo cracking handshake |
+| Beacon spam / RF flooding | Detekce anomálií a měření dopadu | Pasivní počítání rámců, detekce neobvyklé hustoty/rotace SSID/BSSID a časové korelace; offline syntetický dataset; laboratorní simulace na úrovni dat bez RF vysílání | Beacon spam, blackout nebo zahlcování reálného rádiového prostředí |
+
+### Povinné bezpečnostní zásady
+
+- Výchozí režim je pasivní; Safe Mode blokuje jakékoli vysílání a všechny aktivní testy.
+- Aktivní laboratorní ověřování musí být oddělené od produkční diagnostiky: izolované RF prostředí, vlastní testovací AP/klienti, písemně nebo v UI vymezený scope, explicitní potvrzení, časový limit, nouzové stop a audit log. Nesmí cílit na cizí klienty ani okolní sítě.
+- Pro scénáře phishingu a credential exposure používat pouze syntetické identity, náhodné testovací hodnoty a lokální testovací portál; žádné skutečné přihlašovací údaje, cookies, tokeny ani jejich ukládání.
+- WPA3 a autentizační testy nesmí obsahovat exploit payloady, obcházení autentizace, získávání klíčů ani automatizované hádání tajemství. Testuje se konfigurace, detekce, rate limiting a bezpečnostní telemetry.
+- Beacon/deauth anomálie se mají primárně testovat nad offline PCAP/syntetickými událostmi. Žádné generování rušivého RF provozu jako součást produktu.
+- Každý nález musí uvádět důkaz, čas, kanál, BSSID (pokud je dostupné), úroveň jistoty, omezení detekce a doporučenou nápravu. OUI ani samotné SSID nejsou důkaz identity.
+- Žádné cloudové služby; lokální evidence, redakce citlivých dat, retenční politika a uživatelské mazání.
+- Před implementací ověřit, zda MT7921AUN a konkrétní ovladač poskytují potřebné monitor-mode metadata, radiotap fields, pásma a PMF/RSN informace. Nepředpokládat injection ani jiné režimy z vlastností ESP32 projektů.
+
+### Navázání na existující architekturu a plán
+
+- Rozšířit F-26 o detekční pravidla, baseline a severity; nepřidávat druhý Wi-Fi scanner.
+- Rozšířit F-27 o bezpečné parsery/metadata a redakci; nepřidávat druhý capture engine.
+- Výsledky a upozornění posílat do F-41 Alert & Triage a lokálních reportů F-39.
+- F-44 Safe Mode zůstává centrální policy enforcement; žádný modul jej nesmí obcházet.
+- Navržené dílčí položky: F-62 Deauth/Disassoc Anomaly Detection; F-63 Rogue AP & Evil Twin Detection; F-64 Captive Portal & Credential-Exposure Audit; F-65 WPA3/PMF Configuration Assessment; F-66 Authentication Resilience Assessment; F-67 Beacon/RF Flood Anomaly Detection.
+- Stav všech F-62 až F-67: backlog / návrh, bez implementace a bez HW ověření. Priorita M6; laboratorní test harness a rozšířené reporty mohou pokračovat v M7. Žádná položka nepředpokládá provádění útoků popsaných ve sloupci „Nepovolený rozsah“.
+
+### Akceptační kritéria
+
+1. Safe Mode prokazatelně blokuje veškeré vysílání a aktivní testy.
+2. Offline PCAP/syntetické testy pokrývají pozitivní i negativní případy detekce a měří falešně pozitivní nálezy.
+3. Rogue AP detekce porovnává více indikátorů a uvádí míru jistoty; nikdy automaticky neoznačí AP za škodlivé jen podle OUI.
+4. Captive portal a credential audit používají pouze syntetické hodnoty a neukládají tajemství.
+5. WPA3 audit kontroluje dostupné bezpečnostní parametry bez exploitace nebo obcházení autentizace.
+6. Odolnost autentizace se ověřuje kontrolou politiky a simulací; neodesílá automatizované pokusy o hesla.
+7. Beacon/deauth anomálie jsou detekovány pasivně nebo nad offline daty; žádný RF flood/deauth generátor není součástí produktu.
+8. Každý report obsahuje důkazy, čas, jistotu, limity a doporučenou nápravu.
+
+
+## F-plán E – Implementace offline Wireless Lab Assessment Engine (2026-12-03)
+
+- **Implementováno jako první software prototyp:** `core/wireless_lab.py`; testy `tests/test_wireless_lab.py`; syntetická data `tests/fixtures/wireless-lab-events.jsonl`; dokumentace `docs/wireless-lab.md`.
+- Pokrytí: F-62 opakované nechráněné deauth/disassoc metadata + PMF required audit; F-63 odchylky AP baseline (BSSID/SSID/channel/RSN fingerprint); F-64 captive-portal transport/origin metadata; F-65 PMF config; F-66 rate-limit/lockout policy metadata; F-67 beacon volume/BSSID diversity heuristiky.
+- **Provozní rozsah:** pouze offline JSONL normalizované události a metadata. Žádné sockets, subprocess, interface configuration, PCAP capture, packet injection, RF transmission, login pokusy ani password guessing. Žádné credential/payload fields; neznámá pole parser odmítne.
+- Modul nevytváří druhý scanner ani capture engine; budoucí adapter smí navázat pouze na ověřené F-15/F-27 rozhraní.
+- Report schema v1.0 obsahuje severity, confidence, evidence, recommendation a limitations. Všechny nálezy jsou indikátory pro lidskou kontrolu, nikoli důkaz útoku.
+- **Stav:** software prototype committed; automatické testy jsou připravené, ale nebyly spuštěny v cílovém Flipper One prostředí. HW/driver/monitor-mode ověření zůstává [neověřeno].
+- Další gate: spustit unit testy v CI, přidat reprezentativní benigní a syntetické datasety, vyhodnotit false positives; následně teprve navázat parser na existující capture API. Neimplementovat aktivní RF scénáře.

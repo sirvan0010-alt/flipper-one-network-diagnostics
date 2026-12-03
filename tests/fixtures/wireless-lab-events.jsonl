@@ -1,0 +1,4 @@
+{"timestamp":"2026-12-03T12:00:00Z","kind":"deauth","bssid":"02:00:00:00:00:01","ssid":"LabNet","channel":6,"protected":false,"source":"offline","synthetic":true}
+{"timestamp":"2026-12-03T12:00:01Z","kind":"deauth","bssid":"02:00:00:00:00:01","ssid":"LabNet","channel":6,"protected":false,"source":"offline","synthetic":true}
+{"timestamp":"2026-12-03T12:00:02Z","kind":"deauth","bssid":"02:00:00:00:00:01","ssid":"LabNet","channel":6,"protected":false,"source":"offline","synthetic":true}
+{"timestamp":"2026-12-03T12:00:03Z","kind":"beacon","bssid":"02:00:00:00:00:01","ssid":"LabNet","channel":6,"rsn_fingerprint":"rsn-demo","source":"offline","synthetic":true}
