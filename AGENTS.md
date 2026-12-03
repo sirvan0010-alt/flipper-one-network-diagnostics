@@ -327,3 +327,51 @@ Tento záznam vychází z dodaného přehledu ESP32 Marauder, Bruce, GhostESP Re
 
 ### Rozhodnutí
 Převzít koncepty pasivního survey, OUI enrichment, lokální PCAP workflow, export a modulární adaptér. Stávající F-20 až F-32 rozšířit jen tam, kde upstream nepokrývá konkrétní potřebu. ESP32-C5 companion a F-61 ponechat jako volitelné M7; nepřesouvat do MVP a neměnit kvůli nim Core/API.
+
+
+## F-plán D – Wireless Security Research & Authorized Lab Testing (2026-12-03)
+
+Tato oblast rozšiřuje F-26 (Wi-Fi security audit), F-27 (PCAP), F-41 (Alert & Triage) a F-44 (Safe Mode). Je to plánovaná funkční oblast pro obrannou diagnostiku a kontrolované laboratorní ověřování; nejde o implementaci ani potvrzení podpory konkrétního rádia/driveru.
+
+### Rozsah podle bezpečnostních scénářů
+
+| Scénář / hrozba | Zařazená funkce | Povolený rozsah | Nepovolený rozsah |
+|---|---|---|---|
+| Deauthentication / disassociation | Detekce, korelace a report management rámců; vyhodnocení PMF/802.11w konfigurace a dopadu na dostupnost | Pasivní PCAP analýza; neškodná simulace událostí v offline parser testech; autorizovaný laboratorní test pouze přes předem připravený testovací harness s omezeným dosahem a explicitním potvrzením | Automatické deauth/disassoc vysílání nebo rušení klientů |
+| Evil Twin / Rogue AP | Detekce podezřelých AP a změn identity | Porovnání SSID/BSSID/OUI/kanálu/RSN IE/certifikátových a dalších dostupných indikátorů; baseline a alert; laboratorní syntetické záznamy | Vytváření podvodného AP k oklamání uživatelů nebo klientů |
+| Captive portal phishing | Audit a detekce rizik portálu | Kontrola TLS, domény, přesměrování, formulářových polí a podezřelých vzorů bez odesílání tajemství; syntetický portál s testovacími hodnotami | Phishingový portál, sběr nebo přeposílání skutečných hesel či tokenů |
+| Credential exposure | Kontrola ochrany přihlašovacích údajů | Detekce přenosu přihlašovacích údajů v nezabezpečeném kanálu v autorizovaném PCAP; testovací účty a syntetická data; kontrola logování a redakce tajemství | Credential harvesting, ukládání nebo export skutečných hesel, session cookies či tokenů |
+| WPA3 / autentizace | Audit konfigurace a detekce známých rizik | Kontrola SAE/PMF a souvisejících parametrů, verze a bezpečnostní upozornění; pasivní rozpoznání známých indikátorů; laboratorní reprodukce pouze jako neškodný test parseru nebo ověřovací harness bez exploitačního payloadu | Exploitace WPA3, obcházení autentizace nebo získávání klíčů |
+| Password guessing / brute force | Audit odolnosti autentizace | Offline odhad síly hesel na uživatelem dodaných testovacích vzorcích; kontrola politiky, rate-limit/lockout konfigurace a bezpečné simulace počtu neúspěšných pokusů bez odesílání pokusů proti službě | Automatizované hádání hesel, online brute force, WPS PIN útoky nebo cracking handshake |
+| Beacon spam / RF flooding | Detekce anomálií a měření dopadu | Pasivní počítání rámců, detekce neobvyklé hustoty/rotace SSID/BSSID a časové korelace; offline syntetický dataset; laboratorní simulace na úrovni dat bez RF vysílání | Beacon spam, blackout nebo zahlcování reálného rádiového prostředí |
+
+### Povinné bezpečnostní zásady
+
+- Výchozí režim je pasivní; Safe Mode blokuje jakékoli vysílání a všechny aktivní testy.
+- Aktivní laboratorní ověřování musí být oddělené od produkční diagnostiky: izolované RF prostředí, vlastní testovací AP/klienti, písemně nebo v UI vymezený scope, explicitní potvrzení, časový limit, nouzové stop a audit log. Nesmí cílit na cizí klienty ani okolní sítě.
+- Pro scénáře phishingu a credential exposure používat pouze syntetické identity, náhodné testovací hodnoty a lokální testovací portál; žádné skutečné přihlašovací údaje, cookies, tokeny ani jejich ukládání.
+- WPA3 a autentizační testy nesmí obsahovat exploit payloady, obcházení autentizace, získávání klíčů ani automatizované hádání tajemství. Testuje se konfigurace, detekce, rate limiting a bezpečnostní telemetry.
+- Beacon/deauth anomálie se mají primárně testovat nad offline PCAP/syntetickými událostmi. Žádné generování rušivého RF provozu jako součást produktu.
+- Každý nález musí uvádět důkaz, čas, kanál, BSSID (pokud je dostupné), úroveň jistoty, omezení detekce a doporučenou nápravu. OUI ani samotné SSID nejsou důkaz identity.
+- Žádné cloudové služby; lokální evidence, redakce citlivých dat, retenční politika a uživatelské mazání.
+- Před implementací ověřit, zda MT7921AUN a konkrétní ovladač poskytují potřebné monitor-mode metadata, radiotap fields, pásma a PMF/RSN informace. Nepředpokládat injection ani jiné režimy z vlastností ESP32 projektů.
+
+### Navázání na existující architekturu a plán
+
+- Rozšířit F-26 o detekční pravidla, baseline a severity; nepřidávat druhý Wi-Fi scanner.
+- Rozšířit F-27 o bezpečné parsery/metadata a redakci; nepřidávat druhý capture engine.
+- Výsledky a upozornění posílat do F-41 Alert & Triage a lokálních reportů F-39.
+- F-44 Safe Mode zůstává centrální policy enforcement; žádný modul jej nesmí obcházet.
+- Navržené dílčí položky: F-62 Deauth/Disassoc Anomaly Detection; F-63 Rogue AP & Evil Twin Detection; F-64 Captive Portal & Credential-Exposure Audit; F-65 WPA3/PMF Configuration Assessment; F-66 Authentication Resilience Assessment; F-67 Beacon/RF Flood Anomaly Detection.
+- Stav všech F-62 až F-67: backlog / návrh, bez implementace a bez HW ověření. Priorita M6; laboratorní test harness a rozšířené reporty mohou pokračovat v M7. Žádná položka nepředpokládá provádění útoků popsaných ve sloupci „Nepovolený rozsah“.
+
+### Akceptační kritéria
+
+1. Safe Mode prokazatelně blokuje veškeré vysílání a aktivní testy.
+2. Offline PCAP/syntetické testy pokrývají pozitivní i negativní případy detekce a měří falešně pozitivní nálezy.
+3. Rogue AP detekce porovnává více indikátorů a uvádí míru jistoty; nikdy automaticky neoznačí AP za škodlivé jen podle OUI.
+4. Captive portal a credential audit používají pouze syntetické hodnoty a neukládají tajemství.
+5. WPA3 audit kontroluje dostupné bezpečnostní parametry bez exploitace nebo obcházení autentizace.
+6. Odolnost autentizace se ověřuje kontrolou politiky a simulací; neodesílá automatizované pokusy o hesla.
+7. Beacon/deauth anomálie jsou detekovány pasivně nebo nad offline daty; žádný RF flood/deauth generátor není součástí produktu.
+8. Každý report obsahuje důkazy, čas, jistotu, limity a doporučenou nápravu.
