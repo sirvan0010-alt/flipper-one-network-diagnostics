@@ -26,3 +26,16 @@ Milník se nepovažuje za dokončený jen proto, že existuje kód. Musí mít r
 - Skriptování řešit oficiálním FlipCTL Python/JavaScript runtime; UI, Core, SQLite a Safe Mode zůstávají společné.
 - Vyloučeny jsou deauth, Evil Twin/captive credential portal, credential harvesting, beacon spam, Karma, WPA/WPA3 exploit a automatické připojování k cizím sítím.
 - Exit criteria: konkrétní adaptér/GNSS ověřen na cílovém HW, pasivní režim prokazatelně nevysílá, lokální export a privacy controls otestovány. M7 nesmí blokovat M4–M6.
+
+
+## M6/M7 – Wireless Security Research & Authorized Lab Testing (návrh)
+
+Rozšířit F-26/F-27/F-39/F-41/F-44 o následující obranné moduly:
+- F-62 Deauth/Disassoc Anomaly Detection – pasivní detekce a analýza management rámců, PMF/802.11w audit.
+- F-63 Rogue AP & Evil Twin Detection – korelace SSID/BSSID/OUI/kanálu/RSN IE s baseline a evidence-based alerty.
+- F-64 Captive Portal & Credential-Exposure Audit – kontrola TLS, domén, přesměrování a nezabezpečeného přenosu; výhradně syntetické testovací přihlašovací údaje.
+- F-65 WPA3/PMF Configuration Assessment – audit parametrů a detekce známých rizik bez exploitace či obcházení autentizace.
+- F-66 Authentication Resilience Assessment – kontrola politik, rate limitů a lockout konfigurace; offline analýza testovacích vzorků a simulace, nikoli online brute force.
+- F-67 Beacon/RF Flood Anomaly Detection – pasivní detekce anomálií a offline syntetické testy, bez generování RF zahlcování.
+- Laboratorní scénáře používají izolované prostředí, vlastní testovací zařízení, explicitní scope, potvrzení, timeout, stop a audit. Phishing, sběr skutečných hesel/tokenů, exploity, obcházení autentizace, automatizované hádání hesel a rušivé RF vysílání nejsou funkcemi produktu.
+- Exit criteria: offline PCAP/syntetické testy, false-positive měření, ověřená detekce na cílovém HW, Safe Mode blokace a report s důkazy/jistotou/omezeními. Všechny položky jsou backlog, nikoli implementace.
