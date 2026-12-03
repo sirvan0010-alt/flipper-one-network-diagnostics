@@ -140,7 +140,8 @@ class WirelessLabAnalyzer:
                 grouped[x.bssid.lower()].append(x)
         out = []
         for bssid, records in grouped.items():
-            ordered = sorted(records, key=lambda x: parse_time(x.timestamp))
+            ordered = sorted((x for x in records if x.protected is False),
+                             key=lambda x: parse_time(x.timestamp))
             best_window = []
             left = 0
             for right, current in enumerate(ordered):
@@ -149,8 +150,8 @@ class WirelessLabAnalyzer:
                 candidate = ordered[left:right + 1]
                 if len(candidate) > len(best_window):
                     best_window = candidate
-            unprotected = [x for x in best_window if x.protected is False]
-            if len(best_window) >= self.deauth_threshold and unprotected:
+            unprotected = best_window
+            if len(best_window) >= self.deauth_threshold:
                 out.append(Finding("WLS-001", "management-frame-anomaly", "high", "medium",
                     "Repeated unprotected deauthentication/disassociation events",
                     {"bssid": bssid, "event_count": len(best_window), "unprotected_count": len(unprotected),
