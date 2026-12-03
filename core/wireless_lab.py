@@ -105,13 +105,17 @@ class AnalysisReport:
 
 class WirelessLabAnalyzer:
     def __init__(self, policy: LabPolicy | None = None, deauth_threshold: int = 5,
-                 beacon_threshold: int = 100, unique_bssid_threshold: int = 20):
+                 beacon_threshold: int = 100, unique_bssid_threshold: int = 20,
+                 deauth_window_seconds: int = 60, beacon_window_seconds: int = 60):
         self.policy = policy or LabPolicy()
         self.deauth_threshold = deauth_threshold
         self.beacon_threshold = beacon_threshold
         self.unique_bssid_threshold = unique_bssid_threshold
-        if min(deauth_threshold, beacon_threshold, unique_bssid_threshold) < 1:
-            raise ValueError("thresholds must be positive")
+        self.deauth_window_seconds = deauth_window_seconds
+        self.beacon_window_seconds = beacon_window_seconds
+        if min(deauth_threshold, beacon_threshold, unique_bssid_threshold,
+               deauth_window_seconds, beacon_window_seconds) < 1:
+            raise ValueError("thresholds and windows must be positive")
 
     def analyze(self, events: Iterable[WirelessEvent | Mapping[str, Any]], *,
                 baseline: Sequence[APBaseline] = (), pmf: PMFConfiguration | None = None,
@@ -136,12 +140,23 @@ class WirelessLabAnalyzer:
                 grouped[x.bssid.lower()].append(x)
         out = []
         for bssid, records in grouped.items():
-            unprotected = [x for x in records if x.protected is False]
-            if len(records) >= self.deauth_threshold and unprotected:
+            ordered = sorted(records, key=lambda x: parse_time(x.timestamp))
+            best_window = []
+            left = 0
+            for right, current in enumerate(ordered):
+                while (parse_time(current.timestamp) - parse_time(ordered[left].timestamp)).total_seconds() > self.deauth_window_seconds:
+                    left += 1
+                candidate = ordered[left:right + 1]
+                if len(candidate) > len(best_window):
+                    best_window = candidate
+            unprotected = [x for x in best_window if x.protected is False]
+            if len(best_window) >= self.deauth_threshold and unprotected:
                 out.append(Finding("WLS-001", "management-frame-anomaly", "high", "medium",
                     "Repeated unprotected deauthentication/disassociation events",
-                    {"bssid": bssid, "event_count": len(records), "unprotected_count": len(unprotected),
-                     "event_types": dict(Counter(x.kind for x in records))},
+                    {"bssid": bssid, "event_count": len(best_window), "unprotected_count": len(unprotected),
+                     "window_seconds": self.deauth_window_seconds,
+                     "first_seen": best_window[0].timestamp, "last_seen": best_window[-1].timestamp,
+                     "event_types": dict(Counter(x.kind for x in best_window))},
                     "Correlate with AP/client logs, RF conditions and PMF configuration.",
                     ["Offline counts do not establish intent or prove denial of service."]))
         if pmf and pmf.required is False:
@@ -187,14 +202,27 @@ class WirelessLabAnalyzer:
         return out
 
     def _beacons(self, rows):
-        beacons = [x for x in rows if x.kind == "beacon"]
-        bssids = {x.bssid.lower() for x in beacons if x.bssid}
-        if len(beacons) < self.beacon_threshold and len(bssids) < self.unique_bssid_threshold: return []
+        beacons = sorted((x for x in rows if x.kind == "beacon"),
+                         key=lambda x: parse_time(x.timestamp))
+        left = 0
+        best_count = 0
+        best_bssids = set()
+        best_window = []
+        for right, current in enumerate(beacons):
+            while (parse_time(current.timestamp) - parse_time(beacons[left].timestamp)).total_seconds() > self.beacon_window_seconds:
+                left += 1
+            candidate = beacons[left:right + 1]
+            candidate_bssids = {x.bssid.lower() for x in candidate if x.bssid}
+            if len(candidate) > best_count or (len(candidate) == best_count and len(candidate_bssids) > len(best_bssids)):
+                best_count, best_bssids, best_window = len(candidate), candidate_bssids, candidate
+        if best_count < self.beacon_threshold and len(best_bssids) < self.unique_bssid_threshold: return []
         return [Finding("WLS-004", "wireless-density-anomaly", "medium", "low",
-            "Unusually high beacon volume or BSSID diversity",
-            {"beacon_count": len(beacons), "unique_bssid_count": len(bssids)},
+            "Unusually high beacon volume or BSSID diversity in a time window",
+            {"beacon_count": best_count, "unique_bssid_count": len(best_bssids),
+             "window_seconds": self.beacon_window_seconds,
+             "first_seen": best_window[0].timestamp, "last_seen": best_window[-1].timestamp},
             "Compare with a time-matched baseline, channel utilization and AP inventory.",
-            ["Configurable heuristics; dense venues and long captures can trigger benign alerts."])]
+            ["Configurable heuristics; dense venues can trigger benign alerts."])]
 
     def _portal(self, p):
         issues = []
