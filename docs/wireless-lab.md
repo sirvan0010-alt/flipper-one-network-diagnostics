@@ -9,7 +9,7 @@
 - **F-64:** audits captive-portal transport/origin metadata; it never fetches a portal or submits a form.
 - **F-65:** assesses supplied PMF capability/requirement metadata.
 - **F-66:** reviews rate-limit and lockout policy metadata; it never attempts logins or guesses passwords.
-- **F-67:** flags beacon volume or BSSID diversity using configurable offline heuristics.
+- **F-67:** flags beacon volume or BSSID diversity using configurable offline heuristics. Deauthentication and beacon thresholds are evaluated in rolling 60-second windows by default to avoid counting an entire long capture as one burst.
 
 Reports use schema version 1.0 and include severity, confidence, evidence, recommendations and limitations.
 
