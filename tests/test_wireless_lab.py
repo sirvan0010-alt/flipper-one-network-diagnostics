@@ -16,6 +16,14 @@ class WirelessLabTests(unittest.TestCase):
         r = self.a.analyze([ev("deauth", protected=False) for _ in range(3)])
         self.assertIn("WLS-001", [x.finding_id for x in r.findings])
 
+    def test_management_events_outside_window_are_not_burst(self):
+        rows = [
+            WirelessEvent("2026-12-03T12:00:00Z", "deauth", bssid="aa:bb:cc:dd:ee:ff", protected=False),
+            WirelessEvent("2026-12-03T12:02:00Z", "deauth", bssid="aa:bb:cc:dd:ee:ff", protected=False),
+            WirelessEvent("2026-12-03T12:04:00Z", "deauth", bssid="aa:bb:cc:dd:ee:ff", protected=False),
+        ]
+        self.assertNotIn("WLS-001", [x.finding_id for x in self.a.analyze(rows).findings])
+
     def test_pmf_not_required(self):
         r = self.a.analyze([], pmf=PMFConfiguration(True, False))
         self.assertIn("WLS-002", [x.finding_id for x in r.findings])
