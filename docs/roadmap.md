@@ -16,3 +16,13 @@ Podrobný backlog F-01 až F-45 a závazné podmínky jsou v kořenovém [AGENTS
 ## Pravidlo postupu
 
 Milník se nepovažuje za dokončený jen proto, že existuje kód. Musí mít reprodukovatelné testy, zdokumentovaná omezení a důkaz běhu na cílové platformě.
+
+
+## M7 – Volitelný wireless companion a pasivní survey (návrh)
+
+- F-61 Passive Wireless Survey & Geotagged Export: pasivní Wi-Fi/BLE metadata + volitelný externí GNSS, lokální CSV/GeoJSON/WiGLE export, privacy-by-default.
+- Prověřit ESP32-C5 pouze jako externí radio companion; žádný předpoklad interní podpory Flipper One ani 5 GHz/6 GHz/injection/souběžných režimů bez HW/driver testů.
+- OUI enrichment a live PCAP workflow integrovat do F-10/F-15/F-23/F-27; nebudovat duplicitní scanner/capture engine.
+- Skriptování řešit oficiálním FlipCTL Python/JavaScript runtime; UI, Core, SQLite a Safe Mode zůstávají společné.
+- Vyloučeny jsou deauth, Evil Twin/captive credential portal, credential harvesting, beacon spam, Karma, WPA/WPA3 exploit a automatické připojování k cizím sítím.
+- Exit criteria: konkrétní adaptér/GNSS ověřen na cílovém HW, pasivní režim prokazatelně nevysílá, lokální export a privacy controls otestovány. M7 nesmí blokovat M4–M6.
