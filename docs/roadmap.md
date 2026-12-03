@@ -39,3 +39,12 @@ Rozšířit F-26/F-27/F-39/F-41/F-44 o následující obranné moduly:
 - F-67 Beacon/RF Flood Anomaly Detection – pasivní detekce anomálií a offline syntetické testy, bez generování RF zahlcování.
 - Laboratorní scénáře používají izolované prostředí, vlastní testovací zařízení, explicitní scope, potvrzení, timeout, stop a audit. Phishing, sběr skutečných hesel/tokenů, exploity, obcházení autentizace, automatizované hádání hesel a rušivé RF vysílání nejsou funkcemi produktu.
 - Exit criteria: offline PCAP/syntetické testy, false-positive měření, ověřená detekce na cílovém HW, Safe Mode blokace a report s důkazy/jistotou/omezeními. Všechny položky jsou backlog, nikoli implementace.
+
+
+## M6 – Wireless Lab Assessment Engine (software prototype)
+
+- Implementováno `core/wireless_lab.py` pro offline analýzu normalizovaných Wi-Fi událostí a konfiguračních metadat; podrobnosti a CLI viz [docs/wireless-lab.md](wireless-lab.md).
+- Připraveny standard-library unit testy v `tests/test_wireless_lab.py` a syntetický JSONL fixture.
+- F-62 až F-67 jsou nyní částečně implementované jako obranná offline analýza; nejde o živý RF test ani o implementaci útoků.
+- Exit gate: spustit testy/CI, měřit false positives na benigních a syntetických datech, ověřit datový kontrakt existujícího F-15/F-27 capture pipeline a až poté případně doplnit read-only adapter.
+- HW Flipper One, MT7921AUN, monitor-mode metadata, radiotap a regulační limity zůstávají neověřené. Software testy nenahrazují fyzické ověření.
