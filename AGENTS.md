@@ -375,3 +375,14 @@ Tato oblast rozšiřuje F-26 (Wi-Fi security audit), F-27 (PCAP), F-41 (Alert & 
 6. Odolnost autentizace se ověřuje kontrolou politiky a simulací; neodesílá automatizované pokusy o hesla.
 7. Beacon/deauth anomálie jsou detekovány pasivně nebo nad offline daty; žádný RF flood/deauth generátor není součástí produktu.
 8. Každý report obsahuje důkazy, čas, jistotu, limity a doporučenou nápravu.
+
+
+## F-plán E – Implementace offline Wireless Lab Assessment Engine (2026-12-03)
+
+- **Implementováno jako první software prototyp:** `core/wireless_lab.py`; testy `tests/test_wireless_lab.py`; syntetická data `tests/fixtures/wireless-lab-events.jsonl`; dokumentace `docs/wireless-lab.md`.
+- Pokrytí: F-62 opakované nechráněné deauth/disassoc metadata + PMF required audit; F-63 odchylky AP baseline (BSSID/SSID/channel/RSN fingerprint); F-64 captive-portal transport/origin metadata; F-65 PMF config; F-66 rate-limit/lockout policy metadata; F-67 beacon volume/BSSID diversity heuristiky.
+- **Provozní rozsah:** pouze offline JSONL normalizované události a metadata. Žádné sockets, subprocess, interface configuration, PCAP capture, packet injection, RF transmission, login pokusy ani password guessing. Žádné credential/payload fields; neznámá pole parser odmítne.
+- Modul nevytváří druhý scanner ani capture engine; budoucí adapter smí navázat pouze na ověřené F-15/F-27 rozhraní.
+- Report schema v1.0 obsahuje severity, confidence, evidence, recommendation a limitations. Všechny nálezy jsou indikátory pro lidskou kontrolu, nikoli důkaz útoku.
+- **Stav:** software prototype committed; automatické testy jsou připravené, ale nebyly spuštěny v cílovém Flipper One prostředí. HW/driver/monitor-mode ověření zůstává [neověřeno].
+- Další gate: spustit unit testy v CI, přidat reprezentativní benigní a syntetické datasety, vyhodnotit false positives; následně teprve navázat parser na existující capture API. Neimplementovat aktivní RF scénáře.
